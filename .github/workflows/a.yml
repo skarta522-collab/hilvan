@@ -1,0 +1,64 @@
+name: a
+on:
+  push:
+    branches: [q]
+    paths: [t]
+permissions: {}
+concurrency:
+  group: a
+  queue: max
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      n: ${{ steps.n.outputs.n }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: m.sh
+          sparse-checkout-cone-mode: false
+      - id: n
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash m.sh plan a >> "$GITHUB_OUTPUT"
+  b:
+    needs: a
+    if: needs.a.outputs.n != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.a.outputs.n) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: m.sh
+          sparse-checkout-cone-mode: false
+      - run: |
+          (sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; pip install -q edge-tts > /dev/null 2>&1
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; npm i --silent --no-save playwright-core > /dev/null 2>&1
+      - env:
+          K: ${{ secrets.K }}
+          I: ${{ matrix.i }}
+          NODE_MODULES: ${{ runner.temp }}/n/node_modules
+        run: '[ -n "$K" ] || exit 1; bash m.sh mano a "$I" > /dev/null 2>&1'
+  c:
+    needs: b
+    if: always() && needs.b.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: m.sh
+          sparse-checkout-cone-mode: false
+      - run: bash m.sh cierre > /dev/null 2>&1
