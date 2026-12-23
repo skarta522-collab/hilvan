@@ -1,0 +1,116 @@
+name: r
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: r
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      n: ${{ steps.n.outputs.n }}
+      t: ${{ steps.n.outputs.t }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: n
+        env:
+          K: ${{ secrets.K }}
+        run: |
+          [ -n "$K" ] || { echo "n=[]" >> "$GITHUB_OUTPUT"; echo "falta K"; exit 0; }
+          mkdir "$RUNNER_TEMP/w"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in c.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/w" 2>/dev/null
+          python3 "$RUNNER_TEMP/w/e/n.py" >> "$GITHUB_OUTPUT"
+  b:
+    needs: a
+    if: needs.a.outputs.n != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.a.outputs.n) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q playwright pillow && sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq fonts-roboto fonts-noto-core > /dev/null 2>&1; mkdir -p ~/.config/fontconfig; echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf; fc-cache -f > /dev/null
+      - env:
+          K: ${{ secrets.K }}
+          CANAL_CHROME: chrome
+          I: ${{ matrix.i }}
+          N: ${{ needs.a.outputs.t }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" "$RUNNER_TEMP/o" "$RUNNER_TEMP/x"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in c.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/w" 2>/dev/null
+          "$RUNNER_TEMP/v/bin/python" -u "$RUNNER_TEMP/w/e/cola.py" "$RUNNER_TEMP/x" "$RUNNER_TEMP/o" "$I" "$N" > "$RUNNER_TEMP/o/log-$I.txt" 2>&1
+          tar cz -C "$RUNNER_TEMP" o | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:K -out "$RUNNER_TEMP/s-$I.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s-${{ matrix.i }}
+          path: ${{ runner.temp }}/s-${{ matrix.i }}.bin
+          retention-days: 1
+  p:
+    needs: [a, b]
+    if: always() && needs.a.outputs.n != '[]' && needs.b.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: s
+          merge-multiple: true
+      - id: m
+        run: python3 -c "import os,json;print('m='+json.dumps([i for i in range(${{ needs.a.outputs.t }}) if not os.path.exists('s/s-%d.bin'%i)],separators=(',',':')))" >> "$GITHUB_OUTPUT"
+  d:
+    needs: [a, p]
+    if: always() && needs.p.result == 'success' && needs.p.outputs.m != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.p.outputs.m) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q playwright pillow && sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq fonts-roboto fonts-noto-core > /dev/null 2>&1; mkdir -p ~/.config/fontconfig; echo '<fontconfig><alias binding="strong"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias><alias binding="strong"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf; fc-cache -f > /dev/null
+      - env:
+          K: ${{ secrets.K }}
+          CANAL_CHROME: chrome
+          I: ${{ matrix.i }}
+          N: ${{ needs.a.outputs.t }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/w" "$RUNNER_TEMP/o" "$RUNNER_TEMP/x"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in c.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/w" 2>/dev/null
+          cd "$RUNNER_TEMP/w/e"; [ -d buena ] && cp -r buena/. .
+          "$RUNNER_TEMP/v/bin/python" -u "$RUNNER_TEMP/w/e/cola.py" "$RUNNER_TEMP/x" "$RUNNER_TEMP/o" "$I" "$N" > "$RUNNER_TEMP/o/log-$I.txt" 2>&1
+          tar cz -C "$RUNNER_TEMP" o | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:K -out "$RUNNER_TEMP/s-$I.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s-${{ matrix.i }}
+          path: ${{ runner.temp }}/s-${{ matrix.i }}.bin
+          retention-days: 1
+  c:
+    needs: [a, b, d]
+    if: always() && needs.a.outputs.n != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/s
+          merge-multiple: true
+      - run: |
+          git config user.name hilvan; git config user.email hilvan@localhost
+          git checkout -q --orphan s; git rm -rq --cached .; mkdir s; cp "$RUNNER_TEMP"/s/*.bin s/; git add -f s
+          git commit -qm "${{ github.run_number }}"; git push -qf origin s
