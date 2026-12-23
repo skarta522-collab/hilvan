@@ -51,7 +51,7 @@ jobs:
         run: |
           set +e; for v in 1 2; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; for v in 1 2; do timeout 60 pip install -q edge-tts > /dev/null 2>&1 && break; done
           mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; cd "$GITHUB_WORKSPACE"
-          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -qv '^[ab]/c0' || ok=0
+          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -v '^[ab]/c0' > /dev/null || ok=0
           echo "ok=$ok" >> "$GITHUB_OUTPUT"; exit 0
       - if: steps.p.outputs.ok != '0'
         env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
@@ -70,7 +70,7 @@ jobs:
         run: |
           set +e; for v in 1 2; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; for v in 1 2; do timeout 60 pip install -q edge-tts > /dev/null 2>&1 && break; done
           mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; cd "$GITHUB_WORKSPACE"
-          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -qv '^[ab]/c0' || ok=0
+          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -v '^[ab]/c0' > /dev/null || ok=0
           echo "ok=$ok" >> "$GITHUB_OUTPUT"; exit 0
       - if: steps.p.outputs.ok != '0'
         env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
