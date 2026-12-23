@@ -4,9 +4,6 @@ on:
     branches: [q]
     paths: [t]
 permissions: {}
-concurrency:
-  group: a
-  queue: max
 jobs:
   a:
     runs-on: ubuntu-latest
@@ -42,7 +39,7 @@ jobs:
           sparse-checkout: m.sh
           sparse-checkout-cone-mode: false
       - run: |
-          (sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; pip install -q edge-tts > /dev/null 2>&1
+          for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; pip install -q edge-tts > /dev/null 2>&1
           mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; npm i --silent --no-save playwright-core > /dev/null 2>&1
       - env:
           K: ${{ secrets.K }}

@@ -22,11 +22,11 @@ haz() { # hace un trabajo y guarda el resultado cifrado
   for v in 1 2 3; do git push -q -f origin "$(nudo "$t" "$i"):refs/r/$l/$i" 2>/dev/null && break; sleep $((v * 4)); done; rm -rf "${T:?}/t/${i:?}" "${T:?}/t/${i:?}.s"; }
 case $1 in
   plan)
-    trae; vencidas; trae; mio=$(quedan "$L" | wc -l); otro=$(quedan "$O" | wc -l); usa=0; usa1=0
-    for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=30" -q '.workflow_runs[]|select(.status!="completed")|"\(.id):\(.name)"' 2>/dev/null); do k=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${r%%:*}/jobs?per_page=60" -q '[.jobs[]|select(.status!="completed" and (.name|startswith("b")))]|length' 2>/dev/null); [[ "$k" =~ ^[0-9]+$ ]] || k=0; usa=$((usa + k)); [ "${r#*:}" = b ] || usa1=$((usa1 + k)); done
+    trae; vencidas; trae; mio=$(quedan "$L" | wc -l); otro=$(quedan "$O" | wc -l); usa=0; usa1=0; mia=0
+    for r in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=30" -q '.workflow_runs[]|select(.status!="completed")|"\(.id):\(.name)"' 2>/dev/null); do k=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${r%%:*}/jobs?per_page=60" -q '[.jobs[]|select(.status!="completed" and (.name|startswith("b")))]|length' 2>/dev/null); [[ "$k" =~ ^[0-9]+$ ]] || k=0; usa=$((usa + k)); [ "${r#*:}" = b ] || usa1=$((usa1 + k)); [ "${r#*:}" != "$L" ] || mia=$((mia + k)); done
     # 20 trabajos a la vez en toda la cuenta; el carril a no deja nunca al b con menos de MIN, y al revés
-    if [ "$mio" -gt 0 ]; then m=$(( mio < 8 ? mio : 8 )); [ "$L" = a ] && l=$((20 - MIN - usa1)) || l=$((20 - usa)); [ "$l" -lt "$MIN" ] && l=$MIN; [ "$m" -gt "$l" ] && m=$l
-    elif [ "$otro" -ge "$UMBRAL" ]; then m=$(( otro / 2 < 8 ? otro / 2 : 8 )); l=$((20 - MIN - usa)); [ "$m" -gt "$l" ] && m=$l; [ "$m" -lt 0 ] && m=0
+    if [ "$mio" -gt 0 ]; then m=$(( mio < 8 ? mio : 8 )); [ "$L" = a ] && l=$((20 - MIN - usa1)) || l=$((20 - usa)); [ "$l" -lt "$MIN" ] && l=$MIN; [ "$m" -gt "$l" ] && m=$l; [ "$m" -gt $((8 - mia)) ] && m=$((8 - mia)); [ "$m" -lt 1 ] && m=1 # si ya hay manos mías trabajando, solo completa hasta 8
+    elif [ "$otro" -ge "$UMBRAL" ]; then m=$(( otro / 2 < 8 ? otro / 2 : 8 )); l=$((20 - MIN - usa)); [ "$m" -gt "$l" ] && m=$l; [ "$m" -gt $((8 - mia)) ] && m=$((8 - mia)); [ "$m" -lt 0 ] && m=0
     else m=0; fi
     echo "n=$(python3 -c "print(list(range($m)))")";;
   mano)
