@@ -47,7 +47,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
-      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}"}
+      - run: |
+          for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; timeout 90 pip install -q edge-tts > /dev/null 2>&1 || pip install -q edge-tts > /dev/null 2>&1
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2 3; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; true
+      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
         run: bash m.sh mano a "$I" > /dev/null 2>&1
   b2:
     needs: a
@@ -59,7 +62,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
-      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}"}
+      - run: |
+          for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; timeout 90 pip install -q edge-tts > /dev/null 2>&1 || pip install -q edge-tts > /dev/null 2>&1
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2 3; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; true
+      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
         run: bash m.sh mano b "$I" > /dev/null 2>&1
   w:
     needs: a
