@@ -38,8 +38,8 @@ case $1 in
   cierre)
     export GIT_INDEX_FILE="$T/ind"
     for v in 1 2 3 4 5; do trae; git read-tree refs/q
-      grep '^[ab]/.*\.bin$' "$T/cola" | while read -r f; do n=${f#*/}; hay "r/${f%%/*}/${n%%.*}" && git rm -q --cached "$f"; done
-      git ls-files x | grep '\.bin$' | while read -r f; do n=${f#x/}; git ls-files a b | grep -q "\.${n}$" || git rm -q --cached "$f"; done
+      grep '^[ab]/.*\.bin$' "$T/cola" | while read -r f; do n=${f#*/}; hay "r/${f%%/*}/${n%%.*}" && git rm -q --sparse --cached "$f"; done
+      git ls-files x | grep '\.bin$' | while read -r f; do n=${f#x/}; git ls-files a b | grep -q "\.${n}$" || git rm -q --sparse --cached "$f"; done
       n=$(git write-tree --missing-ok); [ "$n" = "$(git rev-parse 'refs/q^{tree}')" ] && break
       git push -q origin "$(GIT_AUTHOR_NAME=hilvan GIT_AUTHOR_EMAIL=hilvan@localhost GIT_COMMITTER_NAME=hilvan GIT_COMMITTER_EMAIL=hilvan@localhost git commit-tree "$n" -p refs/q -m q):refs/heads/q" 2>/dev/null && break; sleep "$v"; done
     trae; grep 'refs/m/' "$T/refs" | while read -r s r; do hay "r/${r#refs/m/}" && git push -q origin ":$r" 2>/dev/null; done

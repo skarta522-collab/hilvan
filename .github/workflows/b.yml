@@ -40,7 +40,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - run: |
           for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; timeout 90 pip install -q edge-tts > /dev/null 2>&1 || pip install -q edge-tts > /dev/null 2>&1
-          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; timeout 90 npm i --silent --no-save playwright-core > /dev/null 2>&1
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2 3; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; command -v ffmpeg > /dev/null
       - env:
           K: ${{ secrets.K }}
           I: ${{ matrix.i }}
