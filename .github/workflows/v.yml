@@ -1,0 +1,69 @@
+name: v
+on:
+  workflow_dispatch:
+  push:
+    branches: [v]
+permissions: {}
+concurrency:
+  group: v
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      n: ${{ steps.n.outputs.n }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: n
+        env:
+          K: ${{ secrets.K }}
+        run: |
+          mkdir "$RUNNER_TEMP/w"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in v.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/w" 2>/dev/null
+          echo "n=$(bash "$RUNNER_TEMP/w/motor/lote.sh" plan "$RUNNER_TEMP/w/todo")" >> "$GITHUB_OUTPUT"
+  b:
+    needs: a
+    if: needs.a.outputs.n != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        i: ${{ fromJSON(needs.a.outputs.n) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - env:
+          K: ${{ secrets.K }}
+          MANO: ${{ matrix.i }}
+          TOTAL: ${{ strategy.job-total }}
+        run: |
+          sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; pip install -q edge-tts > /dev/null 2>&1
+          mkdir "$RUNNER_TEMP/w"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in v.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/w" 2>/dev/null
+          (cd "$RUNNER_TEMP/w/motor" && npm i --silent --no-save playwright-core > /dev/null 2>&1; mkdir -p ~/.fonts; cp letra.ttf ~/.fonts/Montserrat-ExtraBold.ttf; fc-cache -f > /dev/null)
+          bash "$RUNNER_TEMP/w/motor/lote.sh" armar "$RUNNER_TEMP/w" "$RUNNER_TEMP/s-$MANO.bin" > /dev/null 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v-${{ matrix.i }}
+          path: ${{ runner.temp }}/s-${{ matrix.i }}.bin
+          retention-days: 3
+  c:
+    needs: b
+    if: always() && needs.b.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/s
+          merge-multiple: true
+      - run: |
+          git config user.name hilvan; git config user.email hilvan@localhost
+          git checkout -q --orphan vs; git rm -rq --cached .; mkdir s; cp "$RUNNER_TEMP"/s/*.bin s/; git add -f s
+          git commit -qm "${{ github.run_number }}"; git push -qf origin vs
