@@ -16,7 +16,7 @@ haz() { # hace un trabajo y guarda el resultado cifrado
   local f=$1 l=${1%%/*} n i x w t0; n=${f#*/}; i=${n%%.*}; x=${n#*.}; x=${x%.bin}; w="$T/t/$i"; mkdir -p "$w" "$T/x/$x" "$w.s"; t0=$(date +%s)
   if [ "$x" != 0 ] && [ ! -f "$T/x/$x/.ok" ]; then git cat-file blob "refs/q:x/$x.bin" | c -d | tar xz -C "$T/x/$x" 2>/dev/null && touch "$T/x/$x/.ok"; fi
   git cat-file blob "refs/q:$f" | c -d | tar xz -C "$w" 2>/dev/null; local e=1 v
-  for v in 1 2; do ( cd "$w" && env -u K -u GH X="$T/x/$x" S="$w.s" timeout 1500 bash haz.sh ) >> "$w.s/log.txt" 2>&1; e=$?; [ $e = 0 ] && break; done
+  for v in 1 2; do ( cd "$w" && env -u K -u GH X="$T/x/$x" S="$w.s" timeout 600 bash haz.sh ) >> "$w.s/log.txt" 2>&1; e=$?; [ $e = 0 ] && break; done
   printf '{"id":"%s","de":"%s","hizo":"%s","mano":%s,"salida":%s,"vueltas":%s,"inicio":%s,"fin":%s}\n' "$i" "$l" "$L" "$3" "$e" "$v" "$t0" "$(date +%s)" > "$w.s/_.json"
   tar cz -C "$w.s" . | c -salt -out "$T/s.bin"; local b t; b=$(git hash-object -w "$T/s.bin"); t=$(printf '100644 blob %s\ts.bin\n' "$b" | git mktree)
   for v in 1 2 3; do git push -q -f origin "$(nudo "$t" "$i"):refs/r/$l/$i" 2>/dev/null && break; sleep $((v * 4)); done; rm -rf "${T:?}/t/${i:?}" "${T:?}/t/${i:?}.s"; }
