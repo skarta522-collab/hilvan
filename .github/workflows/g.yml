@@ -47,10 +47,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
-      - run: |
-          for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; timeout 90 pip install -q edge-tts > /dev/null 2>&1 || pip install -q edge-tts > /dev/null 2>&1
-          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2 3; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; true
-      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
+      - id: p
+        run: |
+          set +e; for v in 1 2; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; for v in 1 2; do timeout 60 pip install -q edge-tts > /dev/null 2>&1 && break; done
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; cd "$GITHUB_WORKSPACE"
+          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -qv '^[ab]/c0' || ok=0
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"; exit 0
+      - if: steps.p.outputs.ok != '0'
+        env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
         run: bash m.sh mano a "$I" > /dev/null 2>&1
   b2:
     needs: a
@@ -62,10 +66,14 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {ref: q, sparse-checkout: m.sh, sparse-checkout-cone-mode: false}
-      - run: |
-          for v in 1 2 3; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; timeout 90 pip install -q edge-tts > /dev/null 2>&1 || pip install -q edge-tts > /dev/null 2>&1
-          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2 3; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; true
-      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
+      - id: p
+        run: |
+          set +e; for v in 1 2; do command -v ffmpeg > /dev/null && break; (sudo timeout 40 apt-get update -qq; sudo timeout 80 apt-get install -y -qq --no-install-recommends ffmpeg) > /dev/null 2>&1; done; for v in 1 2; do timeout 60 pip install -q edge-tts > /dev/null 2>&1 && break; done
+          mkdir -p "$RUNNER_TEMP/n"; cd "$RUNNER_TEMP/n"; for v in 1 2; do timeout 60 npm i --silent --no-save playwright-core > /dev/null 2>&1 && break; done; cd "$GITHUB_WORKSPACE"
+          ok=1; { command -v ffmpeg && python3 -c "import edge_tts" && [ -d "$RUNNER_TEMP/n/node_modules/playwright-core" ]; } > /dev/null 2>&1 || ! git ls-tree --name-only HEAD a/ b/ | grep '\.bin$' | grep -qv '^[ab]/c0' || ok=0
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"; exit 0
+      - if: steps.p.outputs.ok != '0'
+        env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}", NODE_MODULES: "${{ runner.temp }}/n/node_modules"}
         run: bash m.sh mano b "$I" > /dev/null 2>&1
   w:
     needs: a
