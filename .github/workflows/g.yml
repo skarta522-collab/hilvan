@@ -16,6 +16,7 @@ on:
     - {cron: "34 0 * * *"}
     - {cron: "11 1 * * *"}
     - {cron: "49 1 * * *"}
+    - {cron: "56 3 * * *"}
   workflow_dispatch:
     inputs:
       p: {description: p, default: ""}
