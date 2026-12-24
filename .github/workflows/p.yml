@@ -1,0 +1,27 @@
+name: p
+on:
+  workflow_dispatch:
+    inputs:
+      j: {description: j, default: "[1]"}
+permissions: {}
+concurrency:
+  group: p
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions: {contents: write}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: {n: "${{ fromJSON(inputs.j) }}"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: p.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", N: "${{ matrix.n }}"}
+        run: |
+          c() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K "$@" 2>/dev/null; }
+          d="$RUNNER_TEMP/p"; mkdir -p "$d"; c -d -in p.bin | tar xz -C "$d"
+          (cd "$d" && env -u K timeout 5400 bash x.sh "$N" > r.txt 2>&1) || true
+          tar cz -C "$d" r.txt sale | c -salt > s.bin; export GIT_AUTHOR_NAME=hilvan GIT_AUTHOR_EMAIL=hilvan@localhost GIT_COMMITTER_NAME=hilvan GIT_COMMITTER_EMAIL=hilvan@localhost
+          k=$(git commit-tree "$(printf '100644 blob %s\ts.bin\n' "$(git hash-object -w s.bin)" | git mktree)" -m p); for v in 1 2 3; do git push -q -f origin "$k:refs/e/b$N" && break; sleep 9; done
