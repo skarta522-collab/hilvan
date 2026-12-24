@@ -4,8 +4,6 @@ on:
     inputs:
       j: {description: j, default: "[1]"}
 permissions: {}
-concurrency:
-  group: p
 jobs:
   a:
     runs-on: ubuntu-latest
