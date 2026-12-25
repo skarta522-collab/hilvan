@@ -1,19 +1,41 @@
 name: t
 on:
   workflow_dispatch:
-    inputs:
-      m: {description: m, default: "[0]"}
 permissions: {}
 concurrency:
   group: t
 jobs:
-  a:
+  n:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
-    permissions: {contents: write, actions: read}
-    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(inputs.m || '[0]') }}"}}
+    timeout-minutes: 5
+    permissions: {contents: read, actions: read}
+    outputs: {i: "${{ steps.n.outputs.i }}"}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: {sparse-checkout: t.bin, sparse-checkout-cone-mode: false}
-      - env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}", I: "${{ matrix.i }}"}
-        run: mkdir -p "$RUNNER_TEMP/t"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in t.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/t"; bash "$RUNNER_TEMP/t/t.sh" > /dev/null 2>&1
+      - id: n
+        env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}"}
+        run: echo "i=$(mkdir -p "$RUNNER_TEMP/t"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in t.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/t"; bash "$RUNNER_TEMP/t/t.sh" plan 2>/dev/null | tail -1)" >> "$GITHUB_OUTPUT"
+  a:
+    needs: n
+    if: needs.n.outputs.i != '[]' && needs.n.outputs.i != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions: {contents: write, actions: read}
+    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.n.outputs.i) }}"}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: t.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}", I: "${{ matrix.i }}", N: "${{ strategy.job-total }}"}
+        run: mkdir -p "$RUNNER_TEMP/t"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in t.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/t"; bash "$RUNNER_TEMP/t/t.sh" mano > /dev/null 2>&1
+  z:
+    needs: a
+    if: always() && needs.a.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: t.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}"}
+        run: mkdir -p "$RUNNER_TEMP/t"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in t.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/t"; bash "$RUNNER_TEMP/t/t.sh" fin > /dev/null 2>&1
